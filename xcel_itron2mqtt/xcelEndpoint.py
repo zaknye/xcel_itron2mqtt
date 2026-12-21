@@ -6,13 +6,32 @@ import requests
 import paho.mqtt.client as mqtt
 import xml.etree.ElementTree as ET
 from copy import deepcopy
-from tenacity import retry, stop_after_attempt, before_sleep_log, wait_exponential
+from tenacity import retry, stop_after_attempt, stop_after_delay, before_sleep_log, wait_exponential
 
 logger = logging.getLogger(__name__)
 
 # Prefix that appears on all of the XML elements
 # IEEE 2030.5 spec reference: https://zepben.github.io/evolve/docs/2030-5/
 IEEE_PREFIX = '{urn:ieee:std:2030.5:ns}'
+
+
+def retry_setting(name: str) -> int | None:
+    value = os.getenv(name)
+    if value is None:
+        return None
+    number = int(value) if value.isdecimal() else 0
+    if number < 1:
+        raise ValueError(f'{name} must be a positive integer')
+    return number
+
+
+RETRY_TIMEOUT = retry_setting('RETRY_TIMEOUT')
+RETRY_MAX_WAIT = retry_setting('RETRY_MAX_WAIT')
+RETRY_STOP = (
+    stop_after_delay(RETRY_TIMEOUT) if RETRY_TIMEOUT
+    else stop_after_attempt(retry_setting('RETRY_ATTEMPTS') or 5)
+)
+
 
 class xcelEndpoint():
     """
@@ -37,8 +56,8 @@ class xcelEndpoint():
         # Setup the rest of what we need for this endpoint
         self._mqtt_send_config()
 
-    @retry(stop=stop_after_attempt(5),
-           wait=wait_exponential(multiplier=1, min=1, max=5),
+    @retry(stop=RETRY_STOP,
+           wait=wait_exponential(multiplier=1, min=1, max=RETRY_MAX_WAIT or 5),
            before_sleep=before_sleep_log(logger, logging.WARNING),
            reraise=True)
     def query_endpoint(self) -> str:
