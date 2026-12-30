@@ -50,6 +50,9 @@ The following are options that may be passed into the container in the form of e
 | -e CERT_PATH | Path to cert file (within the container) if different than the default | yes |
 | -e KEY_PATH | Path to key file (within the container) if different than the default | yes |
 | -e LOGLEVEL | Set the log level for logging output (default is INFO) | yes |
+| -e RETRY_TIMEOUT | How long to keep trying each meter query, in seconds. Overrides `RETRY_ATTEMPTS` if set (eg the request will retry for this amount of time instead of the set number of attempts). | yes |
+| -e RETRY_ATTEMPTS | Number of tries per query, including the first (default: 5) | yes |
+| -e RETRY_MAX_WAIT | Longest wait between tries, in seconds (default: 15 at startup, 5 when polling) | yes |
 ## Compose (best way)
 Docker compose is the easiest way to integrate this repo in with your other services. Below is an example of how to use compose to integrate with a mosquitto MQTT broker container.
 ### Example

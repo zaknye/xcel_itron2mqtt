@@ -13,13 +13,13 @@ from pathlib import Path
 from packaging.version import Version
 from requests.packages.urllib3.util.ssl_ import create_urllib3_context
 from requests.adapters import HTTPAdapter
-from tenacity import retry, stop_after_attempt, before_sleep_log, wait_exponential
+from tenacity import retry, before_sleep_log, wait_exponential
 
 # Meter uses a self-signed cert; verification is intentionally disabled at the session level
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # Local imports
-from xcelEndpoint import xcelEndpoint, IEEE_PREFIX
+from xcelEndpoint import xcelEndpoint, IEEE_PREFIX, RETRY_STOP, RETRY_MAX_WAIT
 
 # Our target cipher is: ECDHE-ECDSA-AES128-CCM8
 # Security level 0 is required to allow CCM8 ciphers in OpenSSL 3.x
@@ -286,8 +286,8 @@ class xcelMeter():
 
         return client
 
-    @retry(stop=stop_after_attempt(5),
-           wait=wait_exponential(multiplier=1, min=1, max=15),
+    @retry(stop=RETRY_STOP,
+           wait=wait_exponential(multiplier=1, min=1, max=RETRY_MAX_WAIT or 15),
            before_sleep=before_sleep_log(logger, logging.WARNING),
            reraise=True)
     def _get_hardware_details(self, hw_info_url: str, hw_names: list) -> dict:
